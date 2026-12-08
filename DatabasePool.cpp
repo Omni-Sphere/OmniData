@@ -104,11 +104,22 @@ namespace omnisphere::data
         {
             raw = _idle.back();
             _idle.pop_back();
+            return Handle(raw, this);
         }
-        else
+
+        // Release mutex while opening the new DB connection so other threads
+        // can borrow/release existing connections without stalling.
+        lock.unlock();
+
+        std::string connStr = Database::BuildConnectionString(_cfg.connection);
+        auto        db      = std::make_unique<Database>(_cfg.connection.dbEngine);
+        db->ConnectionString(connStr);
+        db->Connect();
+
+        raw = db.get();
         {
-            // Create a new connection under the max limit
-            raw = CreateAndConnect();
+            std::lock_guard<std::mutex> regLock(_mx);
+            _allConns.push_back(std::move(db));
         }
 
         return Handle(raw, this);
