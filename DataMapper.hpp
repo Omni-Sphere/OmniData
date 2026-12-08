@@ -51,7 +51,9 @@ void MapMembersRecursive(T& item, omnisphere::types::DataTable::Row& row, const 
                     using Underlying = typename extract_optional<FieldType>::type;
                     item.*PropertyDescriptor.pointer = row[targetCol].template GetOptional<Underlying>();
                 } else {
-                    item.*PropertyDescriptor.pointer = static_cast<FieldType>(row[targetCol]);
+                    if (!row[targetCol].IsNull()) {
+                        item.*PropertyDescriptor.pointer = static_cast<FieldType>(row[targetCol]);
+                    }
                 }
             }
         }
